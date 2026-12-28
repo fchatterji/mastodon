@@ -36,6 +36,43 @@ RSpec.describe Admin::DomainBlocksController do
       expect(flash[:notice]).to eq I18n.t('admin.domain_blocks.created_msg')
       expect(response).to redirect_to(admin_instances_path(limited: '1'))
     end
+
+    it 'blocks a subdomain more strictly than its parent domain' do
+      allow(DomainBlockWorker).to receive(:perform_async).and_return(true)
+
+      post :batch, params: {
+        save: '',
+        form_domain_block_batch: {
+          domain_blocks_attributes: {
+            '0' => { enabled: '1', domain: 'example.com', severity: 'silence' },
+            '1' => { enabled: '1', domain: 'sub.example.com', severity: 'suspend' },
+          },
+        },
+      }
+
+      expect(DomainBlock.exists?(domain: 'example.com', severity: 'silence')).to be true
+      expect(DomainBlock.exists?(domain: 'sub.example.com', severity: 'suspend')).to be true
+      expect(DomainBlockWorker).to have_received(:perform_async).exactly(2).times
+    end
+
+    it 'skips domains that conflict with an existing block' do
+      Fabricate(:domain_block, domain: 'example.com', severity: 'suspend')
+      Fabricate(:domain_block, domain: 'mastodon.social', severity: 'silence')
+      allow(DomainBlockWorker).to receive(:perform_async).and_return(true)
+
+      post :batch, params: {
+        save: '',
+        form_domain_block_batch: {
+          domain_blocks_attributes: {
+            '0' => { enabled: '1', domain: 'sub.example.com', severity: 'silence' },
+            '1' => { enabled: '1', domain: 'mastodon.social', severity: 'suspend' },
+          },
+        },
+      }
+
+      expect(DomainBlock.pluck(:domain, :severity)).to contain_exactly(%w(example.com suspend), %w(mastodon.social silence))
+      expect(DomainBlockWorker).to_not have_received(:perform_async)
+    end
   end
 
   describe 'POST #create' do
