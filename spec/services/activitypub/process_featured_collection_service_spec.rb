@@ -105,12 +105,14 @@ RSpec.describe ActivityPub::ProcessFeaturedCollectionService do
 
     before do
       Fabricate(:collection_item, collection:, uri: 'https://example.com/featured_items/1')
-      Fabricate(:collection_item, collection:, uri: 'https://example.com/featured_items/3')
+      item = Fabricate(:collection_item, collection:, uri: 'https://example.com/featured_items/3')
+      Fabricate(:notification, activity: item, type: :added_to_collection)
     end
 
     it 'updates the existing collection, removes the item that no longer exists and queues a jobs to fetch the other items' do
       expect { subject.call(account, featured_collection_json) }
         .to change(collection.collection_items, :count).by(-1)
+        .and change(Notification, :count).by(-1)
 
       expect(collection.reload.name).to eq 'Good people from other servers'
       expect(ActivityPub::ProcessFeaturedItemWorker).to have_enqueued_sidekiq_job.exactly(2).times

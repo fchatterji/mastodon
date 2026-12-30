@@ -21,6 +21,8 @@ class CollectionItem < ApplicationRecord
   belongs_to :collection, counter_cache: :item_count
   belongs_to :account, optional: true
 
+  has_many :notifications, as: :activity, dependent: :destroy
+
   enum :state,
        { pending: 0, accepted: 1, rejected: 2, revoked: 3 },
        validate: true

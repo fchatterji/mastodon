@@ -87,4 +87,16 @@ RSpec.describe CollectionItem do
       expect(item.activity_uri).to be_present
     end
   end
+
+  describe '#destroy' do
+    let(:collection_item) { Fabricate(:collection_item) }
+
+    before { Fabricate(:notification, activity: collection_item, type: :added_to_collection) }
+
+    it 'removes the item and the notification that references it' do
+      expect { collection_item.destroy }
+        .to change(described_class, :count).by(-1)
+        .and change(Notification, :count).by(-1)
+    end
+  end
 end

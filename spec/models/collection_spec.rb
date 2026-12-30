@@ -230,10 +230,12 @@ RSpec.describe Collection do
 
   describe '#destroy' do
     let(:collection) { Fabricate(:collection) }
+    let(:collection_item) { Fabricate(:collection_item, collection:) }
 
     before do
-      Fabricate(:notification, activity: collection, type: :added_to_collection)
+      Fabricate(:notification, activity: collection_item, type: :added_to_collection)
       Fabricate(:notification, activity: collection, type: :collection_update)
+      collection.reload
     end
 
     it 'removes the collection and all notifications that reference it' do

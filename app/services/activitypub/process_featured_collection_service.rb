@@ -22,7 +22,7 @@ class ActivityPub::ProcessFeaturedCollectionService
 
         @items = (@json['orderedItems'] || [])[0, ITEMS_LIMIT]
         item_uris = @items.filter_map { |i| value_or_id(i) }
-        @collection.collection_items.where.not(uri: item_uris).delete_all
+        @collection.collection_items.where.not(uri: item_uris).destroy_all
       end
 
       process_items!
